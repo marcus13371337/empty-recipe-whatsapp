@@ -1,6 +1,6 @@
 # empty-recipe-whatsapp
 
-A recipe for [Empty](https://empty.rcusahlberg.se): a person's builder agent follows [RECIPE.md](RECIPE.md) to bring their WhatsApp chats into the app. It adds the `messages-whatsapp` module, which talks to [whatsapp-helper](https://github.com/marcus13371337/whatsapp-helper). It is the WhatsApp twin of [empty-recipe-messenger](https://github.com/marcus13371337/empty-recipe-messenger).
+A recipe for [Empty](https://start-empty.com): a person's builder agent follows [RECIPE.md](RECIPE.md) to bring their WhatsApp chats into the app. It adds the `messages-whatsapp` module, which talks to [whatsapp-helper](https://github.com/marcus13371337/whatsapp-helper). It is the WhatsApp twin of [empty-recipe-messenger](https://github.com/marcus13371337/empty-recipe-messenger).
 
 **Unofficial.** WhatsApp offers no API for personal accounts. Using an unofficial client is against WhatsApp's terms and WhatsApp may ban the number. The person takes that risk knowingly; the recipe has their builder tell them first.
 

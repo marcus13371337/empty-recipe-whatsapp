@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Download the newest Empty
         run: |
-          url=$(curl -fsSL https://empty.rcusahlberg.se/download/latest.json | jq -r '.platforms["darwin-aarch64"].url')
+          url=$(curl -fsSL https://start-empty.com/download/latest.json | jq -r '.platforms["darwin-aarch64"].url')
           curl -fsSL "$url" | tar xz
       - name: Check the module in a fresh app home
         run: |
