@@ -2,15 +2,9 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { HelperProgram, JsonObject, JsonValue } from "@empty/module-sdk";
-import { appModule, testEngine } from "@empty/module-sdk/testing";
-import * as actions from "./actions";
+import { testEngine } from "@empty/module-sdk/testing";
 import { whatsappConnection } from "./connections/whatsapp";
-import * as jobs from "./jobs";
 import { objectOf, textOf } from "./json";
-import en from "./copy/en.json";
-import sv from "./copy/sv.json";
-import manifest from "./module.json";
-import statement from "./module";
 
 type Someone = { id: string; name: string; phone: string | null };
 
@@ -185,11 +179,8 @@ export async function setUp() {
   let stop = new AbortController();
   let changes = 0;
   await connection.watch?.(() => (changes += 1), { ...context, signal: stop.signal });
-  const engine = testEngine({
-    modules: [
-      await appModule("messages"),
-      { manifest, module: statement, actions, jobs, copy: { en, sv } },
-    ],
+  const engine = await testEngine({
+    modules: ["messages", "messages-whatsapp"],
     connectors: [{ name: "whatsapp", kind: "stdio" }],
     connector: async (_server, tool, args) => {
       const found = connection.tools[tool];
