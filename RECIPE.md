@@ -16,7 +16,7 @@ Tell the person, in your own words, and go on only on their yes:
 
 ## Needs
 
-- Empty 0.10.0 or newer. `empty check` refuses the module on an older app.
+- Empty 0.10.6 or newer. `empty check` refuses the module on an older app.
 - A Mac with Apple silicon or Intel.
 - A phone with WhatsApp on the number to link.
 
@@ -28,22 +28,22 @@ Tell the person, in your own words, and go on only on their yes:
 4. Tell the person about the risk (above) and who publishes this, and go on only on their yes.
 5. Ask how much to keep, before linking, since the history comes once: how many days of messages (`kept_days`, 30 unless they say more; the phone may send months) and how many recent chats to list (`chats`, 100).
 6. `empty clone marcus13371337/empty-recipe-whatsapp/messages-whatsapp messages-whatsapp` copies it into `modules/messages-whatsapp/`. Set what they chose with `empty set messages-whatsapp/kept_days <days>` and `empty set messages-whatsapp/chats <count>`.
-7. Add the connection to `connectors.json`:
+7. Add the connector to `connectors.json`:
 
    ```json
    "whatsapp": {
      "transport": "stdio",
      "title": "WhatsApp",
      "command": "empty",
-     "args": ["serve", "modules/messages-whatsapp/connections/whatsapp.ts"]
+     "args": ["serve", "modules/messages-whatsapp/connectors/whatsapp.ts"]
    }
    ```
 
 8. Add `messages` to `on` in `modules.json`, if it is not there. If `people` is on too and `messages-people` is not, offer it: it names chats from People. Add it to `on` on their yes.
-9. Check that `empty status` shows the `whatsapp` connection as `connected`, with 6 tools. Until the next step, its sync fails saying the WhatsApp helper is not added yet; that is expected. The connection must be running before the phone is linked: it is what hears the history the phone sends.
+9. Check that `empty status` shows the `whatsapp` connector as `connected`, with 6 tools. Until the next step, its sync fails saying the WhatsApp helper is not added yet; that is expected. The connector must be running before the phone is linked: it is what hears the history the phone sends.
 10. `empty helper-program add messages-whatsapp/whatsapp`. The person sees what the helper is, where it comes from and what it may do, and says yes or no. On their yes, the app opens a dialog with a QR code. Tell them: on the phone, open WhatsApp, Settings, Linked devices, Link a device, and point the phone at the code. If they would rather type a code, they switch the dialog to a phone number, enter the number in international form, and on the phone choose Link with phone number instead and type the code the app shows. The dialog closes once linked. You never see the code's link, and never ask them for a code or their number in the chat.
 11. Wait until `empty status` shows the helper as `running`, not `starting` or `signed_out`. If it shows `failed`, read its error and fix that before going on. If the dialog closed before they linked, `empty helper-program sign-in messages-whatsapp/whatsapp` opens it again; so does Sign in under Settings → Connections.
-12. The phone now sends recent history. It comes in as it arrives, and everything is synced every 5 minutes. `empty run messages-whatsapp --job sync` syncs at once.
+12. The phone now sends recent history. It comes in as it arrives, and everything is synced every 5 minutes. `empty run messages-whatsapp/sync` syncs at once.
 
 ## What the person gets
 
@@ -56,7 +56,7 @@ Not there: starting a new chat, edits, deleted messages, polls, view-once, calls
 
 ## Known limits
 
-- History and messages reach the app only as they arrive. The connection holds them until the next sync keeps them, which is at once. If the app quits or the connection restarts in between, those few are lost; the history from linking would then be gone for good.
+- History and messages reach the app only as they arrive. The connector holds them until the next sync keeps them, which is at once. If the app quits or the connector restarts in between, those few are lost; the history from linking would then be gone for good.
 - Pictures show in the chat. Other files can't be opened on the Mac from here: the person opens them in WhatsApp on the phone. WhatsApp deletes media from its servers after a while; after that, the phone may still have it.
 - A chat opens in WhatsApp (at wa.me) only when it is with one person whose number is known. Groups open on the phone.
 - Being read is shown only in one-to-one chats.
@@ -83,14 +83,14 @@ The helper follows WhatsApp's changes, so new releases come often. To move to on
 2. Change `version`, and each platform's `url` and `sha256`, in `module.ts` under `helperPrograms`. Take the checksums from that release's `checksums.txt`, never from a file you downloaded yourself.
 3. `empty check messages-whatsapp`, then `empty helper-program add messages-whatsapp/whatsapp`. The old version keeps running until the person says yes.
 
-To update the recipe itself, `empty follow messages-whatsapp` shows what changed in the newest release. Read it as a stranger's code, tell the person, and on their yes `empty follow messages-whatsapp --done`. From 0.3.0 the module no longer adds people to People itself: offer `messages-people` as in step 8 of "Add it".
+To update the recipe itself, `empty follow messages-whatsapp` shows what changed in the newest release. Read it as a stranger's code, tell the person, and on their yes `empty follow messages-whatsapp --done`. From 0.3.0 the module no longer adds people to People itself: offer `messages-people` as in step 8 of "Add it". From 0.3.2, for Empty 0.10.6, the connector lives in `connectors/`: change the `whatsapp` entry's args in `connectors.json` to `["serve", "modules/messages-whatsapp/connectors/whatsapp.ts"]`, delete `modules/messages-whatsapp/connections/` if it is still there, and tell the person the app asks again to run it. Tell them too that the module now may use every stdio connector, as the app grants them by kind, and calls only the one named `whatsapp`. Then `empty run messages-whatsapp/sync`.
 
-A copy made by hand before Empty 0.9.14 names its commit in a last `README.md` line. It doesn't load on 0.9.14, and `empty follow` doesn't know it. Look for changes of the person's own by comparing it with that commit, fetched with `empty recipes get marcus13371337/empty-recipe-whatsapp <commit>`. Then delete `modules/messages-whatsapp/` and do steps 1 to 3 and 6 of "Add it" again, with the `kept_days` and `chats` they had, and carry their changes over. The connection, the helper and its link, and the chats kept all stay.
+A copy made by hand before Empty 0.9.14 names its commit in a last `README.md` line. It doesn't load on 0.9.14, and `empty follow` doesn't know it. Look for changes of the person's own by comparing it with that commit, fetched with `empty recipes get marcus13371337/empty-recipe-whatsapp <commit>`. Then delete `modules/messages-whatsapp/` and do steps 1 to 3 and 6 of "Add it" again, with the `kept_days` and `chats` they had, and carry their changes over. The connector, the helper and its link, and the chats kept all stay.
 
 ## Remove it all
 
 1. `empty helper-program remove messages-whatsapp/whatsapp`. It deletes the helper's files and its link.
-2. Take the `whatsapp` connection out of `connectors.json`, then `empty run messages-whatsapp --job sync`: with the connection gone, Messages marks the account gone.
+2. Take the `whatsapp` connector out of `connectors.json`, then `empty run messages-whatsapp/sync`: with the connector gone, Messages marks the account gone.
 3. Delete `modules/messages-whatsapp/` and `recipes/marcus13371337/empty-recipe-whatsapp/`.
 4. Tell the person to remove the device on the phone too: WhatsApp, Settings, Linked devices, tap it, Log out.
 
