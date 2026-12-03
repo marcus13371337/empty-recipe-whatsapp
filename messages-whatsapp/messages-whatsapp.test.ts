@@ -450,6 +450,19 @@ test("a sync with the WhatsApp connection gone marks the account gone", async ()
   expect(account?.gone_at).not.toBeNull();
 });
 
+test("a sync leaves the person's other stdio connectors alone", async () => {
+  const { engine, fake } = await setUp({ alongside: ["notes"] });
+  fake.chat("c1", [ANNA]);
+
+  await engine.job("messages-whatsapp/sync");
+
+  expect(engine.calls.filter(({ connector }) => connector === "notes")).toEqual([]);
+  const accounts = await engine.collection("messages/accounts").query({});
+  expect(accounts.map(({ source_id, problem }) => ({ source_id, problem }))).toEqual([
+    { source_id: "whatsapp", problem: null },
+  ]);
+});
+
 test("a chat with one person opens in WhatsApp at wa.me with their number, and a group says to use the phone", async () => {
   const { engine, fake } = await setUp();
   fake.chat("c1", [ANNA]);

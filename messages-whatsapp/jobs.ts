@@ -256,6 +256,7 @@ export const { sync, resync } = sourceJobs(whatsappModule, {
   timeout: "5m",
   syncsOn: ["messages-whatsapp/kept_days", "messages-whatsapp/chats"],
   run: async (context, connector) => {
+    if (connector.name !== CONNECTION) return;
     await syncAccount(context, connector);
   },
 });
