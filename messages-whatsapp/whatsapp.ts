@@ -3,7 +3,6 @@ import { listOf, numberOf, objectOf, textOf } from "./json";
 
 export const CONNECTION = "whatsapp";
 export const HELPER = "whatsapp";
-export const ACCOUNT = { id: CONNECTION, title: "WhatsApp" };
 export const SERVICE = "WhatsApp";
 
 export type HandleKind = "phone" | "id";

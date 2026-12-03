@@ -18,7 +18,7 @@ export default module({
     },
   },
   sourceOf: "messages",
-  connectors: ["whatsapp"],
+  connectors: [{ kind: "stdio" as const }],
   helperPrograms: {
     whatsapp: {
       title: "WhatsApp helper",

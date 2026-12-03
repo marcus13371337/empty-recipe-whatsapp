@@ -17,7 +17,9 @@
   },
   "sourceOf": "messages",
   "connectors": [
-    "whatsapp"
+    {
+      "kind": "stdio"
+    }
   ],
   "helperPrograms": {
     "whatsapp": {
@@ -54,6 +56,10 @@
   },
   "jobs": [
     {
+      "job": "resync",
+      "timeout": "10m"
+    },
+    {
       "job": "send",
       "timeout": "5m"
     },
@@ -81,7 +87,9 @@
     },
     {
       "job": "sync",
-      "connector": "whatsapp"
+      "connector": {
+        "kind": "stdio"
+      }
     },
     {
       "job": "sync",

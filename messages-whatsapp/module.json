@@ -1,6 +1,7 @@
 {
   "id": "messages-whatsapp",
   "version": "0.3.1",
+  "format": 2,
   "uses": [
     "messages"
   ]

@@ -2,7 +2,7 @@ import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import type { CodeConnection, HelperProgram, JsonObject, JsonValue } from "@empty/module-sdk";
+import type { CodeConnector, HelperProgram, JsonObject, JsonValue } from "@empty/module-sdk";
 import { listOf, numberOf, objectOf, textOf } from "../json";
 import { type Conversation, HELPER, type Message, People, SERVICE } from "../whatsapp";
 
@@ -13,7 +13,7 @@ type Waiting = { seq: number; kind: Heard; raw: JsonValue };
 
 const STRING = { type: "string", minLength: 1 };
 
-export function whatsappConnection(): CodeConnection {
+export function whatsappConnector(): CodeConnector {
   const people = new People();
   const chats = new Map<string, Conversation>();
   let waiting: Waiting[] = [];
@@ -229,4 +229,4 @@ export function whatsappConnection(): CodeConnection {
   };
 }
 
-export default whatsappConnection();
+export default whatsappConnector();

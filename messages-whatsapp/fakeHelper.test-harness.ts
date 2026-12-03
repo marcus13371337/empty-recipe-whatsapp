@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { HelperProgram, JsonObject, JsonValue } from "@empty/module-sdk";
 import { testEngine } from "@empty/module-sdk/testing";
-import { whatsappConnection } from "./connections/whatsapp";
+import { whatsappConnector } from "./connectors/whatsapp";
 import { objectOf, textOf } from "./json";
 
 type Someone = { id: string; name: string; phone: string | null };
@@ -173,7 +173,7 @@ export function fakeHelper() {
 
 export async function setUp() {
   const fake = fakeHelper();
-  let connection = whatsappConnection();
+  let connection = whatsappConnector();
   const mac = { control: async () => "" };
   const context = { mac, helperProgram: () => fake.helper };
   let stop = new AbortController();
@@ -201,7 +201,7 @@ export async function setUp() {
   const restart = async () => {
     stop.abort();
     stop = new AbortController();
-    connection = whatsappConnection();
+    connection = whatsappConnector();
     await connection.watch?.(() => (changes += 1), { ...context, signal: stop.signal });
   };
   return { engine, fake, chat, changes: () => changes, restart };
