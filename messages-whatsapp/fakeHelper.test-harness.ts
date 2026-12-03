@@ -173,12 +173,12 @@ export function fakeHelper() {
 
 export async function setUp({ alongside = [] }: { alongside?: string[] } = {}) {
   const fake = fakeHelper();
-  let connection = whatsappConnector();
+  let connector = whatsappConnector();
   const mac = { control: async () => "" };
   const context = { mac, helperProgram: () => fake.helper };
   let stop = new AbortController();
   let changes = 0;
-  await connection.watch?.(() => (changes += 1), { ...context, signal: stop.signal });
+  await connector.watch?.(() => (changes += 1), { ...context, signal: stop.signal });
   const engine = await testEngine({
     modules: ["messages", "messages-whatsapp"],
     connectors: [
@@ -187,7 +187,7 @@ export async function setUp({ alongside = [] }: { alongside?: string[] } = {}) {
     ],
     connector: async (server, tool, args) => {
       if (server !== "whatsapp") throw new Error(`${server} has no WhatsApp.`);
-      const found = connection.tools[tool];
+      const found = connector.tools[tool];
       if (!found) throw new Error(`No tool "${tool}".`);
       return found.run(args, context);
     },
@@ -205,8 +205,8 @@ export async function setUp({ alongside = [] }: { alongside?: string[] } = {}) {
   const restart = async () => {
     stop.abort();
     stop = new AbortController();
-    connection = whatsappConnector();
-    await connection.watch?.(() => (changes += 1), { ...context, signal: stop.signal });
+    connector = whatsappConnector();
+    await connector.watch?.(() => (changes += 1), { ...context, signal: stop.signal });
   };
   return { engine, fake, chat, changes: () => changes, restart };
 }

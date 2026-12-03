@@ -8,7 +8,7 @@ import {
 import { listOf, numberOf, objectOf, textOf } from "./json";
 import whatsappModule from "./module";
 import {
-  CONNECTION,
+  CONNECTOR,
   keptAttachments,
   keptConversation,
   keptMessage,
@@ -256,7 +256,7 @@ export const { sync, resync } = sourceJobs(whatsappModule, {
   timeout: "5m",
   syncsOn: ["messages-whatsapp/kept_days", "messages-whatsapp/chats"],
   run: async (context, connector) => {
-    if (connector.name !== CONNECTION) return;
+    if (connector.name !== CONNECTOR) return;
     await syncAccount(context, connector);
   },
 });
