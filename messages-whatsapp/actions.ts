@@ -1,6 +1,6 @@
 import type { ActionAnswer, ActionArgs, JobContext } from "@empty/module-sdk";
 import { listOf, numberOf, objectOf, textOf } from "./json";
-import { ACCOUNT, CONNECTION, NO_REF } from "./whatsapp";
+import { CONNECTOR, NO_REF } from "./whatsapp";
 
 export async function older() {
   return { messages: [] };
@@ -15,7 +15,8 @@ export async function attachment(
   { id }: ActionArgs<"messages-whatsapp/attachment">,
 ): Promise<ActionAnswer<"messages-whatsapp/attachment">> {
   if (id.startsWith(NO_REF)) throw context.fail("fail.notHandedOver");
-  const answer = objectOf(await context.connectors.call(CONNECTION, "attachment", { id }));
+  const connector = await context.sources.connector({ kind: "stdio" }, CONNECTOR);
+  const answer = objectOf(await context.connectors.call(connector, "attachment", { id }));
   const kept = objectOf(answer.attachment);
   const file = objectOf(answer.file);
   const size = numberOf(kept.size);
@@ -45,7 +46,7 @@ export async function openConversation(
 ) {
   const [account] = await context
     .collection("messages/accounts")
-    .query({ where: { source: context.module, source_id: ACCOUNT.id } });
+    .query({ where: { source: context.module, source_id: CONNECTOR } });
   const [chat] = await context
     .collection("messages/conversations")
     .query({ where: { account: account?.id ?? "", source_id: conversation } });

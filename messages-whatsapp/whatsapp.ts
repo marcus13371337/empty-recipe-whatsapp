@@ -1,9 +1,8 @@
 import { isJsonObject, type JsonValue } from "@empty/module-sdk";
 import { listOf, numberOf, objectOf, textOf } from "./json";
 
-export const CONNECTION = "whatsapp";
+export const CONNECTOR = "whatsapp";
 export const HELPER = "whatsapp";
-export const ACCOUNT = { id: CONNECTION, title: "WhatsApp" };
 export const SERVICE = "WhatsApp";
 
 export type HandleKind = "phone" | "id";

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { HelperProgram, JsonObject, JsonValue } from "@empty/module-sdk";
 import { testEngine } from "@empty/module-sdk/testing";
-import { whatsappConnection } from "./connections/whatsapp";
+import { whatsappConnector } from "./connectors/whatsapp";
 import { objectOf, textOf } from "./json";
 
 type Someone = { id: string; name: string; phone: string | null };
@@ -171,19 +171,23 @@ export function fakeHelper() {
   };
 }
 
-export async function setUp() {
+export async function setUp({ alongside = [] }: { alongside?: string[] } = {}) {
   const fake = fakeHelper();
-  let connection = whatsappConnection();
+  let connector = whatsappConnector();
   const mac = { control: async () => "" };
   const context = { mac, helperProgram: () => fake.helper };
   let stop = new AbortController();
   let changes = 0;
-  await connection.watch?.(() => (changes += 1), { ...context, signal: stop.signal });
+  await connector.watch?.(() => (changes += 1), { ...context, signal: stop.signal });
   const engine = await testEngine({
     modules: ["messages", "messages-whatsapp"],
-    connectors: [{ name: "whatsapp", kind: "stdio" }],
-    connector: async (_server, tool, args) => {
-      const found = connection.tools[tool];
+    connectors: [
+      { name: "whatsapp", kind: "stdio" },
+      ...alongside.map((name) => ({ name, kind: "stdio" as const })),
+    ],
+    connector: async (server, tool, args) => {
+      if (server !== "whatsapp") throw new Error(`${server} has no WhatsApp.`);
+      const found = connector.tools[tool];
       if (!found) throw new Error(`No tool "${tool}".`);
       return found.run(args, context);
     },
@@ -201,8 +205,8 @@ export async function setUp() {
   const restart = async () => {
     stop.abort();
     stop = new AbortController();
-    connection = whatsappConnection();
-    await connection.watch?.(() => (changes += 1), { ...context, signal: stop.signal });
+    connector = whatsappConnector();
+    await connector.watch?.(() => (changes += 1), { ...context, signal: stop.signal });
   };
   return { engine, fake, chat, changes: () => changes, restart };
 }

@@ -438,7 +438,7 @@ test("a sync that only timed out leaves the account without a problem", async ()
   expect(account?.problem).toBeNull();
 });
 
-test("a sync with the WhatsApp connection gone marks the account gone", async () => {
+test("a sync with the WhatsApp connector gone marks the account gone", async () => {
   const { engine, fake } = await setUp();
   fake.chat("c1", [ANNA]);
   await engine.job("messages-whatsapp/sync");
@@ -448,6 +448,19 @@ test("a sync with the WhatsApp connection gone marks the account gone", async ()
 
   const [account] = await engine.collection("messages/accounts").query({});
   expect(account?.gone_at).not.toBeNull();
+});
+
+test("a sync leaves the person's other stdio connectors alone", async () => {
+  const { engine, fake } = await setUp({ alongside: ["notes"] });
+  fake.chat("c1", [ANNA]);
+
+  await engine.job("messages-whatsapp/sync");
+
+  expect(engine.calls.filter(({ connector }) => connector === "notes")).toEqual([]);
+  const accounts = await engine.collection("messages/accounts").query({});
+  expect(accounts.map(({ source_id, problem }) => ({ source_id, problem }))).toEqual([
+    { source_id: "whatsapp", problem: null },
+  ]);
 });
 
 test("a chat with one person opens in WhatsApp at wa.me with their number, and a group says to use the phone", async () => {
@@ -470,7 +483,7 @@ test("a chat with one person opens in WhatsApp at wa.me with their number, and a
   ).rejects.toThrow("open it in WhatsApp on the phone");
 });
 
-test("a reaction and a read receipt reach a message kept before the connection restarted", async () => {
+test("a reaction and a read receipt reach a message kept before the connector restarted", async () => {
   const { engine, fake, chat, restart } = await setUp();
   fake.chat("c1", [ANNA]);
   const mine = fake.history("c1", ME, "See you at eight", 5);
