@@ -1,14 +1,15 @@
 import {
+  addDays,
   type JobContext,
   type JsonValue,
   type ListedConnector,
   job,
   sourceJobs,
 } from "@empty/module-sdk";
+import { accounts, type WhatsAppAccount } from "./accounts";
 import { listOf, numberOf, objectOf, textOf } from "./json";
 import whatsappModule from "./module";
 import {
-  CONNECTOR,
   keptAttachments,
   keptConversation,
   keptMessage,
@@ -20,7 +21,6 @@ import {
   type Reaction,
   type ReactionChange,
   type ReadChange,
-  SERVICE,
 } from "./whatsapp";
 
 export const BATCH = 500;
@@ -174,18 +174,18 @@ async function changesFrom(
 
 export async function syncAccount(
   context: JobContext,
-  connector: ListedConnector,
+  { id, title, connector, connectors }: WhatsAppAccount,
   now = new Date(),
 ) {
   const source = context.module;
-  const account = { id: connector.name, title: SERVICE };
+  const account = { id, title };
   const keptDays = await context.setting("messages-whatsapp/kept_days");
   const chats = await context.setting("messages-whatsapp/chats");
-  const since = new Date(now.getTime() - keptDays * 86_400_000);
+  const since = addDays(now, -keptDays);
   const [kept] = await context
     .collection("messages/accounts")
     .query({ where: { source, source_id: account.id } });
-  return context.sources.syncing("messages", account, () =>
+  return context.sources.syncing("messages", { ...account, connectors: [...connectors] }, () =>
     inTheHelpersWords(context, connector, async () => {
       const listed = conversationsIn(
         objectOf(await context.connectors.call(connector, "conversations", { limit: chats }))
@@ -252,34 +252,36 @@ async function inTheHelpersWords<Result>(
 }
 
 export const { sync, resync } = sourceJobs(whatsappModule, {
+  accounts,
   every: "5m",
   timeout: "5m",
   syncsOn: ["messages-whatsapp/kept_days", "messages-whatsapp/chats"],
-  run: async (context, connector) => {
-    if (connector.name !== CONNECTOR) return;
-    await syncAccount(context, connector);
+  hubs: {
+    messages: {
+      run: (context, account) => syncAccount(context, account),
+    },
   },
 });
 
 export const send = job(
   { timeout: "5m", every: "1m", catchUp: true, when: [{ collection: "messages/messages" }] },
   async (context: JobContext) => {
-    const listed = await context.connectors.list({ kind: "stdio" });
+    const reported = await accounts(context);
     const sent = await context.sources.drain("messages/messages", async (due) => {
-      const connector = listed.find(({ name }) => name === due.account);
-      if (!connector) throw context.sources.refusal("account_gone");
-      if (!due.conversation) throw context.sources.refusal("cannot_do_here");
+      const account = reported.find(({ id }) => id === due.account);
+      if (!account) throw context.sources.rejection("account_gone");
+      if (!due.conversation) throw context.sources.rejection("cannot_do_here");
       await context.connectors
-        .call(connector, "send", {
+        .call(account.connector, "send", {
           conversation: due.conversation,
           ...(due.text !== null && { text: due.text }),
           ...(due.files.length > 0 && { files: due.files }),
         })
         .catch((error: Error) => {
           if (context.connectors.failedBecause(error) !== "timeout") throw error;
-          throw context.sources.refusal("maybe_sent");
+          throw context.sources.rejection("maybe_sent");
         });
-      await syncAccount(context, connector).catch((unsynced: Error) =>
+      await syncAccount(context, account).catch((unsynced: Error) =>
         console.warn(`Sent, but the chat did not sync after it: ${unsynced.message}`),
       );
       return null;

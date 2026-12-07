@@ -1,21 +1,23 @@
-import type { ActionAnswer, ActionArgs, JobContext } from "@empty/module-sdk";
+import type { ActionArgs, ActionOutput, JobContext } from "@empty/module-sdk";
+import { register } from "@empty/module-sdk";
+import { accounts } from "./accounts";
 import { listOf, numberOf, objectOf, textOf } from "./json";
-import { CONNECTOR, NO_REF } from "./whatsapp";
+import { NO_REF } from "./whatsapp";
 
-export async function older() {
+export async function messagesOlder() {
   return { messages: [] };
 }
 
-export async function search() {
+export async function messagesSearch() {
   return { messages: [] };
 }
 
-export async function attachment(
+export async function messagesAttachment(
   context: JobContext,
-  { id }: ActionArgs<"messages-whatsapp/attachment">,
-): Promise<ActionAnswer<"messages-whatsapp/attachment">> {
-  if (id.startsWith(NO_REF)) throw context.fail("fail.notHandedOver");
-  const connector = await context.sources.connector({ kind: "stdio" }, CONNECTOR);
+  { account, id }: ActionArgs<"messages-whatsapp/messagesAttachment">,
+): Promise<ActionOutput<"messages-whatsapp/messagesAttachment">> {
+  if (id.startsWith(NO_REF)) throw context.error("fail.notHandedOver");
+  const { connector } = await context.sources.reported(accounts, account);
   const answer = objectOf(await context.connectors.call(connector, "attachment", { id }));
   const kept = objectOf(answer.attachment);
   const file = objectOf(answer.file);
@@ -32,27 +34,26 @@ export async function attachment(
   };
 }
 
-export async function openAttachment(context: JobContext): Promise<never> {
-  throw context.fail("fail.onlyInWhatsApp");
-}
-
-export async function showAttachment(context: JobContext): Promise<never> {
-  throw context.fail("fail.onlyInWhatsApp");
-}
-
-export async function openConversation(
+export async function messagesOpenChat(
   context: JobContext,
-  { conversation }: ActionArgs<"messages-whatsapp/openConversation">,
+  { account, conversation }: ActionArgs<"messages-whatsapp/messagesOpenChat">,
 ) {
-  const [account] = await context
+  const [kept] = await context
     .collection("messages/accounts")
-    .query({ where: { source: context.module, source_id: CONNECTOR } });
+    .query({ where: { source: context.module, source_id: account } });
   const [chat] = await context
     .collection("messages/conversations")
-    .query({ where: { account: account?.id ?? "", source_id: conversation } });
+    .query({ where: { account: kept?.id ?? "", source_id: conversation } });
   const people = listOf(chat?.participants).map(objectOf);
   const phone = people.length === 1 && people[0]?.kind === "phone" ? textOf(people[0].handle) : null;
-  if (!chat || chat.group || phone === null) throw context.fail("fail.noChatLink");
-  await context.openLink(`https://wa.me/${phone.replace(/\D/g, "")}`);
+  if (!chat || chat.group || phone === null) throw context.error("fail.noChatLink");
+  await context.navigate(`https://wa.me/${phone.replace(/\D/g, "")}`);
   return { opened: true };
 }
+
+export const messagesSource = register("messages", "source", {
+  older: messagesOlder,
+  search: messagesSearch,
+  attachment: messagesAttachment,
+  openChat: messagesOpenChat,
+});

@@ -182,8 +182,8 @@ export async function setUp({ alongside = [] }: { alongside?: string[] } = {}) {
   const engine = await testEngine({
     modules: ["messages", "messages-whatsapp"],
     connectors: [
-      { name: "whatsapp", kind: "stdio" },
-      ...alongside.map((name) => ({ name, kind: "stdio" as const })),
+      { name: "whatsapp", transport: "stdio" },
+      ...alongside.map((name) => ({ name, transport: "stdio" as const })),
     ],
     connector: async (server, tool, args) => {
       if (server !== "whatsapp") throw new Error(`${server} has no WhatsApp.`);
