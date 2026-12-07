@@ -1,6 +1,6 @@
-import { module } from "@empty/module-sdk";
+import { defineModule } from "@empty/module-sdk";
 
-export default module({
+export default defineModule({
   name: "WhatsApp",
   description: "Brings the person's WhatsApp chats into the messages module and sends through it.",
   settings: {
@@ -17,8 +17,7 @@ export default module({
       max: 2000,
     },
   },
-  sourceOf: "messages",
-  connectors: [{ kind: "stdio" as const }],
+  connectors: [{ transport: "stdio" as const }],
   helperPrograms: {
     whatsapp: {
       title: "WhatsApp helper",

@@ -15,10 +15,9 @@
       "max": 2000
     }
   },
-  "sourceOf": "messages",
   "connectors": [
     {
-      "kind": "stdio"
+      "transport": "stdio"
     }
   ],
   "helperPrograms": {
@@ -88,7 +87,7 @@
     {
       "job": "sync",
       "connector": {
-        "kind": "stdio"
+        "transport": "stdio"
       }
     },
     {
@@ -98,6 +97,19 @@
     {
       "job": "sync",
       "setting": "messages-whatsapp/chats"
+    }
+  ],
+  "registrations": [
+    {
+      "name": "messagesSource",
+      "receiver": "messages",
+      "interface": "source",
+      "value": {
+        "older": "messagesOlder",
+        "search": "messagesSearch",
+        "attachment": "messagesAttachment",
+        "openChat": "messagesOpenChat"
+      }
     }
   ]
 }

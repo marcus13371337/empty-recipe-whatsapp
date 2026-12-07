@@ -1,7 +1,8 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { addDays } from "@empty/module-sdk";
 import { expect, failureFrom, test } from "@empty/module-sdk/testing";
-import { openConversation } from "./actions";
+import { messagesOpenChat } from "./actions";
 import { ANNA, BO, ME, setUp } from "./fakeHelper.test-harness";
 import { BATCH } from "./jobs";
 import { UNSUPPORTED } from "./whatsapp";
@@ -132,7 +133,7 @@ test("a sync with no events moves a stale latest up to the newest message kept",
   const { conversation } = await chat("g1");
   await engine.collection("messages/conversations").update(conversation?.id ?? "", {
     last_text: "Stale",
-    last_at: new Date(Date.now() - 15 * 86_400_000).toISOString(),
+    last_at: addDays(new Date(), -15).toISOString(),
   });
 
   await engine.job("messages-whatsapp/sync");
@@ -150,7 +151,7 @@ test("a reply that never went out leaves a stale latest corrected by the newest 
   await engine.run("messages/send", { conversation: conversation?.id ?? "", text: "Unsent" });
   await engine.collection("messages/conversations").update(conversation?.id ?? "", {
     last_text: "Stale",
-    last_at: new Date(Date.now() - 15 * 86_400_000).toISOString(),
+    last_at: addDays(new Date(), -15).toISOString(),
   });
 
   await engine.job("messages-whatsapp/sync");
@@ -360,7 +361,7 @@ test("an attachment is fetched from the helper, and its file in the helper's fol
   await engine.job("messages-whatsapp/sync");
   const [message] = (await chat("c1")).messages;
 
-  const answer = await engine.run("messages-whatsapp/attachment", {
+  const answer = await engine.run("messages-whatsapp/messagesAttachment", {
     account: "whatsapp",
     id: message?.attachments[0]?.id ?? "",
   });
@@ -382,7 +383,7 @@ test("a file WhatsApp has not handed over says to open the chat in WhatsApp, and
   const [message] = (await chat("c1")).messages;
 
   await expect(
-    engine.run("messages-whatsapp/attachment", {
+    engine.run("messages-whatsapp/messagesAttachment", {
       account: "whatsapp",
       id: message?.attachments[0]?.id ?? "",
     }),
@@ -390,12 +391,13 @@ test("a file WhatsApp has not handed over says to open the chat in WhatsApp, and
   expect(fake.asked.filter(({ method }) => method === "attachment")).toEqual([]);
 });
 
-test("a WhatsApp file can't be opened on the Mac, and says to open the chat in WhatsApp", async () => {
+test("messages is offered no way to open or show a WhatsApp file on the Mac", async () => {
   const { engine } = await setUp();
 
-  await expect(
-    engine.run("messages-whatsapp/openAttachment", { account: "whatsapp", id: "r1" }),
-  ).rejects.toThrow("open the chat there");
+  const [whatsapp] = await engine.context("messages").registrations("messages", "source");
+
+  expect(whatsapp?.value).not.toHaveProperty("openAttachment");
+  expect(whatsapp?.value).not.toHaveProperty("revealAttachment");
 });
 
 test("earlier messages are none, since WhatsApp keeps no history, and the helper is never asked for any", async () => {
@@ -404,7 +406,7 @@ test("earlier messages are none, since WhatsApp keeps no history, and the helper
   fake.history("c1", ANNA, "First", 60);
   await engine.job("messages-whatsapp/sync");
 
-  const answer = await engine.run("messages-whatsapp/older", {
+  const answer = await engine.run("messages-whatsapp/messagesOlder", {
     account: "whatsapp",
     conversation: "c1",
     before: new Date().toISOString(),
@@ -415,7 +417,7 @@ test("earlier messages are none, since WhatsApp keeps no history, and the helper
   expect(fake.asked.filter(({ method }) => method === "messages")).toEqual([]);
 });
 
-test("a failed sync keeps the reason's code beside its words", async () => {
+test("a sync that needs the phone linked again says so, and the account waits on the WhatsApp connector", async () => {
   const { engine, fake } = await setUp();
   fake.chat("c1", [ANNA]);
   engine.refuse("whatsapp", "conversations", failureFrom("Link again.", "needs_login"));
@@ -423,7 +425,8 @@ test("a failed sync keeps the reason's code beside its words", async () => {
   await expect(engine.job("messages-whatsapp/sync")).rejects.toThrow();
 
   const [account] = await engine.collection("messages/accounts").query({});
-  expect(account?.failed_because).toBe("needs_login");
+  expect(account?.problem).toBe("Link again.");
+  expect(account?.connectors).toEqual(["whatsapp"]);
 });
 
 test("a sync that only timed out leaves the account without a problem", async () => {
@@ -472,14 +475,14 @@ test("a chat with one person opens in WhatsApp at wa.me with their number, and a
   const opened: string[] = [];
   const context = {
     ...engine.context("messages-whatsapp"),
-    openLink: async (url: string) => void opened.push(url),
+    navigate: async (url: string) => void opened.push(url),
   };
 
-  await openConversation(context, { account: "whatsapp", conversation: "c1" });
+  await messagesOpenChat(context, { account: "whatsapp", conversation: "c1" });
 
   expect(opened).toEqual(["https://wa.me/46701234567"]);
   await expect(
-    openConversation(context, { account: "whatsapp", conversation: "g1" }),
+    messagesOpenChat(context, { account: "whatsapp", conversation: "g1" }),
   ).rejects.toThrow("open it in WhatsApp on the phone");
 });
 
