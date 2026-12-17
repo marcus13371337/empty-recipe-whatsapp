@@ -8,6 +8,7 @@ export const SERVICE = "WhatsApp";
 export type HandleKind = "phone" | "id";
 export type Person = { handle: string; kind: HandleKind; name: string | null };
 export type Attachment = { id: string; name: string; media_type: string | null; size?: number };
+export type LinkPreview = { url: string; picture: Attachment | null };
 export type Reaction = { from: Person | null; from_me: boolean; kind: string };
 export type Message = {
   id: string;
@@ -17,6 +18,7 @@ export type Message = {
   text: string | null;
   sent_at: string;
   attachments: Attachment[];
+  link_preview?: LinkPreview | null;
   reactions: Reaction[];
 };
 export type Conversation = {
@@ -49,6 +51,12 @@ function attachmentOf(raw: JsonValue, message: string): Attachment | null {
     media_type: textOf(raw.type),
     ...(size !== null && { size }),
   };
+}
+
+function linkPreviewOf(raw: JsonValue | undefined, message: string): LinkPreview | null {
+  const link = objectOf(raw);
+  const url = textOf(link.url);
+  return url ? { url, picture: attachmentOf(link.picture ?? null, message) } : null;
 }
 
 export class People {
@@ -127,6 +135,7 @@ export class People {
       text: textOf(raw.text) || (raw.unsupported === true ? UNSUPPORTED : null),
       sent_at: sentAt,
       attachments: listOf(raw.attachments).flatMap((value) => attachmentOf(value, id) ?? []),
+      link_preview: linkPreviewOf(raw.link, id),
       reactions: listOf(raw.reactions).flatMap((value) => {
         const reaction = objectOf(value);
         const from = textOf(reaction.sender_id);
@@ -186,6 +195,12 @@ export const keptAttachments = (value: JsonValue | undefined): Attachment[] =>
     ];
   });
 
+const keptLinkPreview = (value: JsonValue | undefined): LinkPreview | null => {
+  const link = objectOf(value);
+  const url = textOf(link.url);
+  return url ? { url, picture: keptAttachments([link.picture ?? null])[0] ?? null } : null;
+};
+
 export const keptReactions = (value: JsonValue | undefined): Reaction[] =>
   listOf(value).flatMap((entry) => {
     const reaction = objectOf(entry);
@@ -207,6 +222,7 @@ export function keptMessage(value: JsonValue): Message | null {
     text: textOf(raw.text),
     sent_at: sentAt,
     attachments: keptAttachments(raw.attachments),
+    link_preview: keptLinkPreview(raw.link_preview),
     reactions: keptReactions(raw.reactions),
   };
 }
