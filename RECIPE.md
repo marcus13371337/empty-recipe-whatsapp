@@ -49,7 +49,7 @@ Tell the person, in your own words, and go on only on their yes:
 
 - The history their phone sends when linked, up to `kept_days`, and every message after, in Messages, next to their other chats.
 - Replies, with pictures and files, from the chat. The app asks before anything is sent, as it does for every send.
-- Reactions, and their own from the chat: one per message, any emoji. Whether the app asks before one goes follows their permissions for the WhatsApp connector.
+- Reactions, and their own from the chat.
 - In one-to-one chats, when their message was read.
 - People by their phone number where WhatsApp shares it, else by their WhatsApp id, as someone met only in a group may be. With `messages-people` on, chats are named from People: a number once someone in People has it, and a WhatsApp id once the person links it, since ids come into People unlinked.
 

@@ -1,6 +1,6 @@
 # WhatsApp
 
-The source that keeps the person's WhatsApp chats in the `messages` module, and sends replies and the person's reactions through it. It keeps what arrives, in step as messages arrive and every 5 minutes.
+The source that keeps the person's WhatsApp chats in the `messages` module, and sends through it. It keeps what arrives, in step as messages arrive and every 5 minutes.
 
 It reaches WhatsApp through the `whatsapp` code connector, `connectors/whatsapp.ts`, which talks to the `whatsapp` helper program, linked to the person's phone as a device. It may use every stdio connector but calls only `whatsapp`. How to add it, link it, update and remove it is in the recipe's `RECIPE.md`.
 
