@@ -179,26 +179,26 @@ export const personIn = (value: JsonValue | undefined): Person | null => {
   return { handle, kind: person.kind === "phone" ? "phone" : "id", name: textOf(person.name) };
 };
 
+const keptAttachment = (value: JsonValue | undefined): Attachment | null => {
+  const attachment = objectOf(value);
+  const id = textOf(attachment.id);
+  const size = numberOf(attachment.size);
+  if (id === null) return null;
+  return {
+    id,
+    name: textOf(attachment.name) ?? "",
+    media_type: textOf(attachment.media_type),
+    ...(size !== null && { size }),
+  };
+};
+
 export const keptAttachments = (value: JsonValue | undefined): Attachment[] =>
-  listOf(value).flatMap((entry) => {
-    const attachment = objectOf(entry);
-    const id = textOf(attachment.id);
-    const size = numberOf(attachment.size);
-    if (id === null) return [];
-    return [
-      {
-        id,
-        name: textOf(attachment.name) ?? "",
-        media_type: textOf(attachment.media_type),
-        ...(size !== null && { size }),
-      },
-    ];
-  });
+  listOf(value).flatMap((entry) => keptAttachment(entry) ?? []);
 
 const keptLinkPreview = (value: JsonValue | undefined): LinkPreview | null => {
   const link = objectOf(value);
   const url = textOf(link.url);
-  return url ? { url, picture: keptAttachments([link.picture ?? null])[0] ?? null } : null;
+  return url ? { url, picture: keptAttachment(link.picture) } : null;
 };
 
 export const keptReactions = (value: JsonValue | undefined): Reaction[] =>
