@@ -487,6 +487,47 @@ test("an attachment is fetched from the helper, and its file in the helper's fol
   expect(existsSync(join(fake.folder, "r1.png"))).toBe(false);
 });
 
+test("a shared link keeps its preview, whose picture is fetched from the helper", async () => {
+  const { engine, fake, chat } = await setUp();
+  fake.chat("c1", [ANNA]);
+  fake.arrives("c1", ANNA, "https://corner.example/menu", {
+    link: {
+      url: "https://corner.example/menu",
+      title: "Lunch menu",
+      picture: { id: "m1", kind: "image", type: "image/jpeg", ref: "thumb" },
+    },
+  });
+  await engine.job("messages-whatsapp/sync");
+  const [message] = (await chat("c1")).messages;
+
+  const answer = await engine.run("messages-whatsapp/messagesAttachment", {
+    account: "whatsapp",
+    id: message?.link_preview?.picture?.id ?? "",
+  });
+
+  expect(message?.link_preview).toMatchObject({
+    url: "https://corner.example/menu",
+    picture: { id: "thumb", media_type: "image/jpeg" },
+  });
+  expect(answer).toMatchObject({ kept: "here", file: { media_type: "image/png" } });
+  expect(fake.asked.filter(({ method }) => method === "attachment")).toEqual([
+    { method: "attachment", params: { ref: "thumb" } },
+  ]);
+});
+
+test("a link without a picture keeps its preview with none, and a plain text has no preview", async () => {
+  const { engine, fake, chat } = await setUp();
+  fake.chat("c1", [ANNA]);
+  fake.history("c1", ANNA, "corner.example", 10, { link: { url: "https://corner.example" } });
+  fake.history("c1", ANNA, "See you there", 5);
+  await engine.job("messages-whatsapp/sync");
+
+  expect((await chat("c1")).messages.map(({ link_preview }) => link_preview)).toEqual([
+    { url: "https://corner.example", picture: null },
+    null,
+  ]);
+});
+
 test("a file WhatsApp has not handed over says to open the chat in WhatsApp, and the helper is not asked", async () => {
   const { engine, fake, chat } = await setUp();
   fake.chat("c1", [ANNA]);
