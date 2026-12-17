@@ -16,7 +16,7 @@ Tell the person, in your own words, and go on only on their yes:
 
 ## Needs
 
-- Empty 0.11.4 or newer. `empty check` refuses the module on an older app.
+- Empty 0.11.6 or newer. `empty check` refuses the module on an older app.
 - A Mac with Apple silicon or Intel.
 - A phone with WhatsApp on the number to link.
 
@@ -40,7 +40,7 @@ Tell the person, in your own words, and go on only on their yes:
    ```
 
 8. Add `messages` to `on` in `modules.json`, if it is not there. If `people` is on too and `messages-people` is not, offer it: it names chats from People. Add it to `on` on their yes.
-9. Check that `empty status` shows the `whatsapp` connector as `connected`, with 6 tools. Until the next step, its sync fails saying the WhatsApp helper is not added yet; that is expected. The connector must be running before the phone is linked: it is what hears the history the phone sends.
+9. Check that `empty status` shows the `whatsapp` connector as `connected`, with 7 tools. Until the next step, its sync fails saying the WhatsApp helper is not added yet; that is expected. The connector must be running before the phone is linked: it is what hears the history the phone sends.
 10. `empty helper-program add messages-whatsapp/whatsapp`. The person sees what the helper is, where it comes from and what it may do, and says yes or no. On their yes, the app opens a dialog with a QR code. Tell them: on the phone, open WhatsApp, Settings, Linked devices, Link a device, and point the phone at the code. If they would rather type a code, they switch the dialog to a phone number, enter the number in international form, and on the phone choose Link with phone number instead and type the code the app shows. The dialog closes once linked. You never see the code's link, and never ask them for a code or their number in the chat.
 11. Wait until `empty status` shows the helper as `running`, not `starting` or `signed_out`. If it shows `failed`, read its error and fix that before going on. If the dialog closed before they linked, `empty helper-program sign-in messages-whatsapp/whatsapp` opens it again; so does Sign in under Settings → Connections.
 12. The phone now sends recent history. It comes in as it arrives, and everything is synced every 5 minutes. `empty run messages-whatsapp/sync` syncs at once.
@@ -49,7 +49,8 @@ Tell the person, in your own words, and go on only on their yes:
 
 - The history their phone sends when linked, up to `kept_days`, and every message after, in Messages, next to their other chats.
 - Replies, with pictures and files, from the chat. The app asks before anything is sent, as it does for every send.
-- Reactions and, in one-to-one chats, when their message was read.
+- Reactions, and their own from the chat.
+- In one-to-one chats, when their message was read.
 - People by their phone number where WhatsApp shares it, else by their WhatsApp id, as someone met only in a group may be. With `messages-people` on, chats are named from People: a number once someone in People has it, and a WhatsApp id once the person links it, since ids come into People unlinked.
 
 Not there: starting a new chat, edits, deleted messages, polls, view-once, calls, status updates, earlier messages than the ones kept, and search beyond what the app keeps.
@@ -101,6 +102,8 @@ The tests run against a fake helper. Before you publish a new commit or move the
 - link by QR code, and see the history the phone sends arrive, with chats and names
 - remove the device on the phone, see the account say why and the app ask to link again, then link by code
 - send a text and a picture, and receive one sent from the phone
-- react from the phone, and see it in the chat; read a message on the phone, and see it marked read in the chat
+- react from the phone, and see it in the chat
+- react from the app, change it, take it back, and see each on the phone
+- read a message on the phone, and see it marked read in the chat
 - with `messages-people` on, see one-to-one people named from People by their phone number
 - open a one-to-one chat in WhatsApp from Messages

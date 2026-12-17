@@ -98,6 +98,7 @@ export function fakeHelper() {
       if (echoes) emit("message", sent);
       return { messages: [sent] };
     },
+    react: () => ({}),
     attachment: ({ ref }) => {
       const path = join(folder, `${String(ref)}.png`);
       writeFileSync(path, "a picture");
