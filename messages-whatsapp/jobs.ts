@@ -175,16 +175,12 @@ async function changesFrom(
   return [...changed.values()];
 }
 
-async function pullAccount(
-  context: JobContext,
-  { id, title, connector }: WhatsAppAccount,
-  now = new Date(),
-) {
+async function pullAccount(context: JobContext, { id, title, connector }: WhatsAppAccount) {
   const source = context.module;
   const account = { id, title };
   const keptDays = await context.setting("messages-whatsapp/kept_days");
   const chats = await context.setting("messages-whatsapp/chats");
-  const since = addDays(now, -keptDays);
+  const since = addDays(new Date(), -keptDays);
   const [kept] = await context
     .collection("messages/accounts")
     .query({ where: { source, source_id: account.id } });
@@ -233,11 +229,11 @@ async function pullAccount(
   });
 }
 
-export const syncAccount = (context: JobContext, account: WhatsAppAccount, now = new Date()) =>
+export const syncAccount = (context: JobContext, account: WhatsAppAccount) =>
   context.sources.syncing(
     "messages",
     { id: account.id, title: account.title, connectors: [...account.connectors] },
-    () => pullAccount(context, account, now),
+    () => pullAccount(context, account),
   );
 
 const EMOJI: Record<string, string> = {
