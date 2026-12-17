@@ -1,6 +1,6 @@
 {
   "id": "messages-whatsapp",
-  "version": "0.3.5",
+  "version": "0.4.0",
   "format": 9,
   "dependencies": [
     "messages"

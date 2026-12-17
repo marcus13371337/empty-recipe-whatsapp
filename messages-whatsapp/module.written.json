@@ -86,6 +86,10 @@
     },
     {
       "job": "sync",
+      "collection": "messages/messages"
+    },
+    {
+      "job": "sync",
       "connector": {
         "transport": "stdio"
       }
@@ -108,7 +112,11 @@
         "older": "messagesOlder",
         "search": "messagesSearch",
         "attachment": "messagesAttachment",
-        "openChat": "messagesOpenChat"
+        "openChat": "messagesOpenChat",
+        "reactions": {
+          "kinds": null,
+          "most": 1
+        }
       }
     }
   ]
