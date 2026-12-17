@@ -50,6 +50,7 @@ Tell the person, in your own words, and go on only on their yes:
 - The history their phone sends when linked, up to `kept_days`, and every message after, in Messages, next to their other chats.
 - Replies, with pictures and files, from the chat. The app asks before anything is sent, as it does for every send.
 - Reactions, and their own from the chat.
+- A shared link shows its preview, with its picture when WhatsApp sent one.
 - In one-to-one chats, when their message was read.
 - People by their phone number where WhatsApp shares it, else by their WhatsApp id, as someone met only in a group may be. With `messages-people` on, chats are named from People: a number once someone in People has it, and a WhatsApp id once the person links it, since ids come into People unlinked.
 
@@ -103,6 +104,7 @@ The tests run against a fake helper. Before you publish a new commit or move the
 - remove the device on the phone, see the account say why and the app ask to link again, then link by code
 - send a text and a picture, and receive one sent from the phone
 - react from the phone, and see it in the chat
+- share a link from the phone, and see its preview in the chat
 - react from the app, change it, take it back, and see each on the phone
 - read a message on the phone, and see it marked read in the chat
 - with `messages-people` on, see one-to-one people named from People by their phone number
