@@ -240,6 +240,101 @@ test("a reaction from the app goes to WhatsApp as an emoji, and settles on the m
   });
 });
 
+test("changing a reaction sends only the new emoji, and someone else's reaction stays", async () => {
+  const { engine, fake, chat } = await setUp();
+  fake.chat("c1", [ANNA]);
+  const said = fake.arrives("c1", ANNA, "Cake!");
+  fake.emit("reaction", {
+    conversation_id: "c1",
+    message_id: String(said.id),
+    sender_id: ANNA.id,
+    emoji: "😂",
+    at: new Date().toISOString(),
+  });
+  await engine.job("messages-whatsapp/sync");
+  const [message] = (await chat("c1")).messages;
+  await engine.run("messages/react", { message: message?.id ?? "", kind: "love" });
+  await engine.job("messages-whatsapp/sync");
+
+  await engine.run("messages/react", { message: message?.id ?? "", kind: "🔥" });
+  await engine.job("messages-whatsapp/sync");
+
+  const reacted = fake.asked.flatMap(({ method, params }) => (method === "react" ? [params.emoji] : []));
+  expect(reacted).toEqual(["❤️", "🔥"]);
+  expect((await chat("c1")).messages[0]).toMatchObject({
+    pending: null,
+    reactions: [
+      { from: { handle: ANNA.phone }, from_me: false, kind: "😂" },
+      { from: null, from_me: true, kind: "🔥" },
+    ],
+  });
+});
+
+test("taking a reaction back sends an empty emoji, and leaves the message without it", async () => {
+  const { engine, fake, chat } = await setUp();
+  fake.chat("c1", [ANNA]);
+  fake.arrives("c1", ANNA, "Cake!");
+  await engine.job("messages-whatsapp/sync");
+  const [message] = (await chat("c1")).messages;
+  await engine.run("messages/react", { message: message?.id ?? "", kind: "like" });
+  await engine.job("messages-whatsapp/sync");
+
+  await engine.run("messages/react", { message: message?.id ?? "", kind: "like", remove: true });
+  await engine.job("messages-whatsapp/sync");
+
+  const reacted = fake.asked.flatMap(({ method, params }) => (method === "react" ? [params.emoji] : []));
+  expect(reacted).toEqual(["👍", ""]);
+  expect((await chat("c1")).messages[0]).toMatchObject({ pending: null, reactions: [] });
+});
+
+test("a reaction WhatsApp refused stays waiting with Try again, and goes when tried again", async () => {
+  const { engine, fake, chat } = await setUp();
+  fake.chat("c1", [ANNA]);
+  fake.arrives("c1", ANNA, "Cake!");
+  await engine.job("messages-whatsapp/sync");
+  const [message] = (await chat("c1")).messages;
+  const allow = engine.refuse("whatsapp", "react", failureFrom("You said no.", "refused_by_person"));
+
+  await engine.run("messages/react", { message: message?.id ?? "", kind: "love" });
+  await engine.job("messages-whatsapp/sync");
+
+  expect((await chat("c1")).messages[0]).toMatchObject({
+    pending: "update",
+    failed_because: "refused_by_person",
+    reactions: [{ from: null, from_me: true, kind: "love", waiting: "add" }],
+  });
+
+  allow();
+  await engine.run("messages/retry", { ids: [message?.id ?? ""] });
+  await engine.job("messages-whatsapp/sync");
+
+  expect((await chat("c1")).messages[0]).toMatchObject({
+    pending: null,
+    failed_because: null,
+    reactions: [{ from: null, from_me: true, kind: "❤️" }],
+  });
+});
+
+test("a reply sent beside a reaction goes out once, and the reaction once", async () => {
+  const { engine, fake, chat } = await setUp();
+  fake.chat("c1", [ANNA]);
+  fake.arrives("c1", ANNA, "Cake!");
+  await engine.job("messages-whatsapp/sync");
+  const { conversation, messages } = await chat("c1");
+
+  await engine.run("messages/send", { conversation: conversation?.id ?? "", text: "Yes please" });
+  await engine.run("messages/react", { message: messages[0]?.id ?? "", kind: "love" });
+  await engine.job("messages-whatsapp/send");
+  await engine.job("messages-whatsapp/sync");
+
+  expect(fake.asked.filter(({ method }) => method === "send")).toHaveLength(1);
+  expect(fake.asked.filter(({ method }) => method === "react")).toHaveLength(1);
+  expect((await chat("c1")).messages.map(({ text, pending }) => ({ text, pending }))).toEqual([
+    { text: "Cake!", pending: null },
+    { text: "Yes please", pending: null },
+  ]);
+});
+
 test("reading on the person's own other device marks none of their messages read", async () => {
   const { engine, fake, chat } = await setUp();
   fake.chat("c1", [ANNA]);

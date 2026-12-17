@@ -189,47 +189,47 @@ async function pullAccount(
     .collection("messages/accounts")
     .query({ where: { source, source_id: account.id } });
   return inTheHelpersWords(context, connector, async () => {
-      const listed = conversationsIn(
-        objectOf(await context.connectors.call(connector, "conversations", { limit: chats }))
-          .conversations,
+    const listed = conversationsIn(
+      objectOf(await context.connectors.call(connector, "conversations", { limit: chats }))
+        .conversations,
+    );
+    const newest = await newestStored(context, kept?.id);
+    for (let batch = 0; batch < MOST_BATCHES; batch += 1) {
+      const waiting = objectOf(
+        await context.connectors.call(connector, "take_events", { limit: BATCH }),
       );
-      const newest = await newestStored(context, kept?.id);
-      for (let batch = 0; batch < MOST_BATCHES; batch += 1) {
-        const waiting = objectOf(
-          await context.connectors.call(connector, "take_events", { limit: BATCH }),
-        );
-        const messages = unique(messagesIn(waiting.messages)).filter(
-          ({ sent_at }) => Date.parse(sent_at) >= since.getTime(),
-        );
-        for (const message of messages) keepNewest(newest, message);
-        const taken = conversationsIn(waiting.conversations);
-        const conversations = unique([...listed, ...taken]).map((conversation) => {
-          const last = newest.get(conversation.id);
-          return last ? { ...conversation, last_message: last } : conversation;
+      const messages = unique(messagesIn(waiting.messages)).filter(
+        ({ sent_at }) => Date.parse(sent_at) >= since.getTime(),
+      );
+      for (const message of messages) keepNewest(newest, message);
+      const taken = conversationsIn(waiting.conversations);
+      const conversations = unique([...listed, ...taken]).map((conversation) => {
+        const last = newest.get(conversation.id);
+        return last ? { ...conversation, last_message: last } : conversation;
+      });
+      const keep = (more: { messages: Message[]; changed: Changed[] }) =>
+        context.action("messages/sync", {
+          source,
+          account,
+          since: since.toISOString(),
+          conversations,
+          ...more,
         });
-        const keep = (more: { messages: Message[]; changed: Changed[] }) =>
-          context.action("messages/sync", {
-            source,
-            account,
-            since: since.toISOString(),
-            conversations,
-            ...more,
-          });
-        await keep({ messages, changed: [] });
-        const reactions = listOf(waiting.reactions).flatMap((entry) => keptReactionChange(entry) ?? []);
-        const reads = listOf(waiting.reads).flatMap((entry) => keptReadChange(entry) ?? []);
-        if (reactions.length > 0 || reads.length > 0) {
-          const [stored] = await context
-            .collection("messages/accounts")
-            .query({ where: { source, source_id: account.id } });
-          const changed = await changesFrom(context, stored?.id ?? "", reactions, reads);
-          if (changed.length > 0) await keep({ messages: [], changed });
-        }
-        await context.connectors.call(connector, "drop_events", {
-          upTo: numberOf(waiting.upTo) ?? 0,
-        });
-        if (waiting.more !== true) break;
+      await keep({ messages, changed: [] });
+      const reactions = listOf(waiting.reactions).flatMap((entry) => keptReactionChange(entry) ?? []);
+      const reads = listOf(waiting.reads).flatMap((entry) => keptReadChange(entry) ?? []);
+      if (reactions.length > 0 || reads.length > 0) {
+        const [stored] = await context
+          .collection("messages/accounts")
+          .query({ where: { source, source_id: account.id } });
+        const changed = await changesFrom(context, stored?.id ?? "", reactions, reads);
+        if (changed.length > 0) await keep({ messages: [], changed });
       }
+      await context.connectors.call(connector, "drop_events", {
+        upTo: numberOf(waiting.upTo) ?? 0,
+      });
+      if (waiting.more !== true) break;
+    }
   });
 }
 
@@ -260,20 +260,20 @@ async function carryReaction(
   { connector }: WhatsAppAccount,
   row: WaitingReaction,
 ) {
-    const chat = await context.collection("messages/conversations").get(row.conversation ?? "");
-    const own = listOf(row.reactions)
-      .map(objectOf)
-      .filter(({ from_me, waiting }) => from_me === true && waiting !== "remove")
-      .at(-1);
-    const kind = textOf(own?.kind);
-    const emoji = kind === null ? "" : (EMOJI[kind] ?? kind);
-    await context.connectors.call(connector, "react", {
-      conversation: chat?.source_id ?? "",
-      message: row.source_id ?? "",
-      emoji,
-    });
-    const others = sourcedReactions(row.reactions).filter(({ from_me }) => !from_me);
-    return { reactions: emoji ? [...others, { from: null, from_me: true, kind: emoji }] : others };
+  const chat = await context.collection("messages/conversations").get(row.conversation ?? "");
+  const own = listOf(row.reactions)
+    .map(objectOf)
+    .filter(({ from_me, waiting }) => from_me === true && waiting !== "remove")
+    .at(-1);
+  const kind = textOf(own?.kind);
+  const emoji = kind === null ? "" : (EMOJI[kind] ?? kind);
+  await context.connectors.call(connector, "react", {
+    conversation: chat?.source_id ?? "",
+    message: row.source_id ?? "",
+    emoji,
+  });
+  const others = sourcedReactions(row.reactions).filter(({ from_me }) => !from_me);
+  return { reactions: emoji ? [...others, { from: null, from_me: true, kind: emoji }] : others };
 }
 
 async function inTheHelpersWords<Result>(
