@@ -221,6 +221,25 @@ test("a reaction taken back leaves the message without it", async () => {
   expect((await chat("c1")).messages[0]?.reactions).toEqual([]);
 });
 
+test("a reaction from the app goes to WhatsApp as an emoji, and settles on the message", async () => {
+  const { engine, fake, chat } = await setUp();
+  fake.chat("c1", [ANNA]);
+  const said = fake.arrives("c1", ANNA, "Cake!");
+  await engine.job("messages-whatsapp/sync");
+  const [message] = (await chat("c1")).messages;
+
+  await engine.run("messages/react", { message: message?.id ?? "", kind: "love" });
+  await engine.job("messages-whatsapp/sync");
+
+  expect(fake.asked.filter(({ method }) => method === "react")).toEqual([
+    { method: "react", params: { conversation_id: "c1", message_id: said.id, emoji: "❤️" } },
+  ]);
+  expect((await chat("c1")).messages[0]).toMatchObject({
+    pending: null,
+    reactions: [{ from: null, from_me: true, kind: "❤️" }],
+  });
+});
+
 test("reading on the person's own other device marks none of their messages read", async () => {
   const { engine, fake, chat } = await setUp();
   fake.chat("c1", [ANNA]);

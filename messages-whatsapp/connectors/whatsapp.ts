@@ -208,6 +208,23 @@ export function whatsappConnector(): CodeConnector {
         },
         run: (args, { helperProgram }) => send(helperProgram(HELPER), args),
       },
+      react: {
+        description:
+          "Set the person's reaction to a WhatsApp message to an emoji, or take it back with an empty one",
+        input: {
+          type: "object",
+          properties: { conversation: STRING, message: STRING, emoji: { type: "string" } },
+          required: ["conversation", "message", "emoji"],
+        },
+        run: async (args, { helperProgram }) => {
+          await helperProgram(HELPER).request("react", {
+            conversation_id: textOf(args.conversation) ?? "",
+            message_id: textOf(args.message) ?? "",
+            emoji: textOf(args.emoji) ?? "",
+          });
+          return null;
+        },
+      },
       attachment: {
         description: "One attachment's file",
         does: "read",

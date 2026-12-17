@@ -109,6 +109,19 @@ type Changed = {
   read_at: string | null;
 };
 
+const sourcedReactions = (value: JsonValue | undefined) =>
+  keptReactions(
+    listOf(value).map((entry) => {
+      const { from, from_me, kind } = objectOf(entry);
+      const person = objectOf(from);
+      return {
+        from: textOf(person.handle) === null ? null : { ...person, name: person.source_name ?? null },
+        from_me: from_me ?? false,
+        kind: kind ?? null,
+      };
+    }),
+  );
+
 const sameSender = (a: Reaction, b: { from: Person | null; from_me: boolean }) =>
   a.from_me === b.from_me && (a.from_me || a.from?.handle === b.from?.handle);
 
@@ -131,17 +144,7 @@ async function changesFrom(
       conversation,
       from_me: row.from_me ?? false,
       sent_at: row.sent_at ?? "",
-      reactions: keptReactions(
-        listOf(row.reactions).map((entry) => {
-          const { from, from_me, kind } = objectOf(entry);
-          const person = objectOf(from);
-          return {
-            from: textOf(person.handle) === null ? null : { ...person, name: person.source_name ?? null },
-            from_me: from_me ?? false,
-            kind: kind ?? null,
-          };
-        }),
-      ),
+      reactions: sourcedReactions(row.reactions),
       read_at: row.read_at ?? null,
     };
   };
@@ -172,9 +175,9 @@ async function changesFrom(
   return [...changed.values()];
 }
 
-export async function syncAccount(
+async function pullAccount(
   context: JobContext,
-  { id, title, connector, connectors }: WhatsAppAccount,
+  { id, title, connector }: WhatsAppAccount,
   now = new Date(),
 ) {
   const source = context.module;
@@ -185,8 +188,7 @@ export async function syncAccount(
   const [kept] = await context
     .collection("messages/accounts")
     .query({ where: { source, source_id: account.id } });
-  return context.sources.syncing("messages", { ...account, connectors: [...connectors] }, () =>
-    inTheHelpersWords(context, connector, async () => {
+  return inTheHelpersWords(context, connector, async () => {
       const listed = conversationsIn(
         objectOf(await context.connectors.call(connector, "conversations", { limit: chats }))
           .conversations,
@@ -228,8 +230,50 @@ export async function syncAccount(
         });
         if (waiting.more !== true) break;
       }
-    }),
+  });
+}
+
+export const syncAccount = (context: JobContext, account: WhatsAppAccount, now = new Date()) =>
+  context.sources.syncing(
+    "messages",
+    { id: account.id, title: account.title, connectors: [...account.connectors] },
+    () => pullAccount(context, account, now),
   );
+
+const EMOJI: Record<string, string> = {
+  love: "❤️",
+  like: "👍",
+  dislike: "👎",
+  laugh: "😂",
+  emphasize: "‼️",
+  question: "❓",
+};
+
+type WaitingReaction = {
+  conversation: string | null;
+  source_id: string | null;
+  reactions: JsonValue | null;
+};
+
+async function carryReaction(
+  context: JobContext,
+  { connector }: WhatsAppAccount,
+  row: WaitingReaction,
+) {
+    const chat = await context.collection("messages/conversations").get(row.conversation ?? "");
+    const own = listOf(row.reactions)
+      .map(objectOf)
+      .filter(({ from_me, waiting }) => from_me === true && waiting !== "remove")
+      .at(-1);
+    const kind = textOf(own?.kind);
+    const emoji = kind === null ? "" : (EMOJI[kind] ?? kind);
+    await context.connectors.call(connector, "react", {
+      conversation: chat?.source_id ?? "",
+      message: row.source_id ?? "",
+      emoji,
+    });
+    const others = sourcedReactions(row.reactions).filter(({ from_me }) => !from_me);
+    return { reactions: emoji ? [...others, { from: null, from_me: true, kind: emoji }] : others };
 }
 
 async function inTheHelpersWords<Result>(
@@ -258,7 +302,14 @@ export const { sync, resync } = sourceJobs(whatsappModule, {
   syncsOn: ["messages-whatsapp/kept_days", "messages-whatsapp/chats"],
   hubs: {
     messages: {
-      run: (context, account) => syncAccount(context, account),
+      pull: (context, account) => pullAccount(context, account),
+      push: {
+        collection: "messages/messages",
+        options: (context, account) => ({
+          exists: async () => true,
+          send: (row) => carryReaction(context, account, row),
+        }),
+      },
     },
   },
 });

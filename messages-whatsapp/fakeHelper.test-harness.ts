@@ -98,6 +98,18 @@ export function fakeHelper() {
       if (echoes) emit("message", sent);
       return { messages: [sent] };
     },
+    react: ({ conversation_id, message_id, emoji }) => {
+      if (echoes) {
+        emit("reaction", {
+          conversation_id,
+          message_id,
+          sender_id: ME.id,
+          emoji,
+          at: new Date().toISOString(),
+        });
+      }
+      return {};
+    },
     attachment: ({ ref }) => {
       const path = join(folder, `${String(ref)}.png`);
       writeFileSync(path, "a picture");
