@@ -12,7 +12,7 @@ jobs:
   check:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Download the newest Empty
         run: |
           url=$(curl -fsSL https://start-empty.com/download/latest.json | jq -r '.platforms["darwin-aarch64"].url')

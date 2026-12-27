@@ -22,7 +22,7 @@ export default defineModule({
     whatsapp: {
       title: "WhatsApp helper",
       for: "Keeps your WhatsApp linked as a device, like WhatsApp on a computer, so your chats come into Messages and your replies go out.",
-      version: "0.3.0",
+      version: "0.3.1",
       args: [],
       signIn: {
         pair: {
@@ -41,12 +41,12 @@ export default defineModule({
       },
       platforms: {
         "darwin-arm64": {
-          url: "https://github.com/marcus13371337/whatsapp-helper/releases/download/v0.3.0/whatsapp-helper-darwin-arm64",
-          sha256: "e0d9c5439d081465c7c71b2400ba826abb97664a433d3c0a5de3d436a62874c2",
+          url: "https://github.com/marcus13371337/whatsapp-helper/releases/download/v0.3.1/whatsapp-helper-darwin-arm64",
+          sha256: "cc13528bc143f0946e50d9ca1adc6839b5e150c698e95338910ac79bfef4b6e0",
         },
         "darwin-x64": {
-          url: "https://github.com/marcus13371337/whatsapp-helper/releases/download/v0.3.0/whatsapp-helper-darwin-x64",
-          sha256: "1f5d996b8a6689362ba6fcaf23484fdf4a92d9c2af9b9632c170d6366f73b9f5",
+          url: "https://github.com/marcus13371337/whatsapp-helper/releases/download/v0.3.1/whatsapp-helper-darwin-x64",
+          sha256: "8fb86cbab09b66864be5d369592659745273f935d18a907e28f20deee1cf145f",
         },
       },
     },
